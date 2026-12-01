@@ -619,17 +619,17 @@ def augment_misalign(data, seg, data_size,
                 if np.random.uniform() <= p_transl_per_dir:
                     tr.append(np.random.uniform(tr_z[0], tr_z[1]))
                 else:
-                    tr.append(1.0)
+                    tr.append(0.0)
 
             if np.random.uniform() <= p_transl_per_dir:
                 tr.append(np.random.uniform(tr_y[0], tr_y[1]))
             else:
-                tr.append(1.0)
+                tr.append(0.0)
 
             if np.random.uniform() <= p_transl_per_dir:
                 tr.append(np.random.uniform(tr_x[0], tr_x[1]))
             else:
-                tr.append(1.0)
+                tr.append(0.0)
 
             for d in range(dim):
                 ctr = data.shape[d + 2] / 2. - 0.5 + tr[d]

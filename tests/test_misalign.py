@@ -115,5 +115,30 @@ class TestMisalign(unittest.TestCase):
         self.assertFalse(np.array_equal(out_seg[0, 0], seg[0, 0]))
 
 
+    def test_translation_skips_unsampled_directions(self):
+        # a direction that is not sampled (p_transl_per_dir) is not translated: with no direction sampled, the
+        # translation is the identity instead of a shift by one voxel per direction
+        rng = np.random.default_rng(0)
+        for data_size in ((16, 16), (8, 12, 12)):
+            with self.subTest(data_size=data_size):
+                data = rng.random((1, 2, *data_size)).astype(np.float32)
+                seg = rng.integers(0, 3, (1, 1, *data_size)).astype(np.float32)
+                out_data, out_seg = augment_misalign(
+                    data.copy(),
+                    seg.copy(),
+                    data_size,
+                    im_channels_2_misalign=[0, 1],
+                    label_channels_2_misalign=[0],
+                    do_transl=True,
+                    tr_x=[5, 5],
+                    tr_y=[5, 5],
+                    tr_z=[5, 5],
+                    p_transl_per_sample=1.0,
+                    p_transl_per_dir=0.0,
+                )
+                np.testing.assert_allclose(out_data, data, atol=1e-5)
+                np.testing.assert_array_equal(out_seg, seg)
+
+
 if __name__ == "__main__":
     unittest.main()
