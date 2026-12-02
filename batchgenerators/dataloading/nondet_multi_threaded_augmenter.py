@@ -89,7 +89,7 @@ class ParentWatch(object):
 
 
 def producer(queue: Queue, data_loader, transform, thread_id: int, seed,
-             abort_event: Event, pause_event=None, wait_time: float = 0.02):
+             abort_event: Event, pause_event=None, wait_time: float = 0.002):
     if torch is not None:
         torch.set_num_threads(1)
     init_worker(seed)
@@ -167,7 +167,7 @@ def pin_memory_of_all_eligible_items_in_dict(result_dict):
 
 def results_loop(in_queue: Queue, out_queue: thrQueue, abort_event: Event,
                  pin_memory: bool, worker_list: List[Process],
-                 gpu: Union[int, None] = None, wait_time: float = 0.02):
+                 gpu: Union[int, None] = None, wait_time: float = 0.002):
     do_pin_memory = torch is not None and pin_memory and gpu is not None and torch.cuda.is_available()
 
     if do_pin_memory:
@@ -230,7 +230,7 @@ class NonDetMultiThreadedAugmenter(object):
     """
 
     def __init__(self, data_loader, transform, num_processes, num_cached=2, seeds=None, pin_memory=False,
-                 wait_time=0.02):
+                 wait_time=0.002):
         self.pin_memory = pin_memory
         self.transform = transform
         self.num_cached = num_cached
@@ -248,7 +248,8 @@ class NonDetMultiThreadedAugmenter(object):
         self.pause_event = None
         self.initialized = False
 
-        self.wait_time = wait_time
+        # timeout of the blocking queue calls; 0 would make them non-blocking and every loop busy-wait
+        self.wait_time = max(wait_time, 1e-4)
 
         if seeds is not None:
             assert len(seeds) == num_processes
@@ -312,7 +313,7 @@ class NonDetMultiThreadedAugmenter(object):
                 gpu = None
 
             # in_queue: Queue, out_queue: thrQueue, abort_event: Event, pin_memory: bool, worker_list: List[Process],
-            # gpu: Union[int, None] = None, wait_time: float = 0.02
+            # gpu: Union[int, None] = None, wait_time: float = 0.002
             self.results_loop_thread = threading.Thread(target=results_loop, args=(
                 self._queue, self.results_loop_queue, self.abort_event, self.pin_memory, self._processes, gpu,
                 self.wait_time)

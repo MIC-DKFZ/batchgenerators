@@ -237,7 +237,7 @@ class TestDataLoader(unittest.TestCase):
                                                      return_incomplete=return_incomplete, shuffle=shuffle,
                                                      infinite=False)
 
-                                mt = MultiThreadedAugmenter(dl, None, num_workers, 5, None, False, wait_time=0)
+                                mt = MultiThreadedAugmenter(dl, None, num_workers, 5, None, False, wait_time=0.002)
                                 mt._start()
 
                                 for epoch in range(epochs):

@@ -37,7 +37,7 @@ logger = logging.getLogger(__name__)
 
 
 def producer(queue, data_loader, transform, thread_id, seed, abort_event,
-             pause_event=None, wait_time: float = 0.02):
+             pause_event=None, wait_time: float = 0.002):
     init_worker(seed)
     data_loader.set_thread_id(thread_id)
     item = None
@@ -169,12 +169,14 @@ class MultiThreadedAugmenter(object):
         timeout (int): How long do we wait for the background workers to do stuff? If timeout seconds have passed and
         self.__get_next_item still has not gotten an item from the workers we will perform a check whether all
         background workers are still alive. If all are alive we wait, if not we set the abort flag.
-        wait_time (float): set this to be lower than the time you need per iteration. Don't set this to 0,
-        that will come with a performance penalty. Default is 0.02 which will be fine for 50 iterations/s
+        wait_time (float): timeout in seconds of the blocking queue calls in the main process and the workers. A
+        waiting call returns as soon as a batch arrives, so this does not limit throughput; it sets how often idle
+        loops wake up to check for abort, pause and dead workers. Values below 0.0001 are raised to 0.0001 (0 would
+        make every loop busy-wait, which is much slower). Default is 0.002
     """
 
     def __init__(self, data_loader, transform, num_processes, num_cached_per_queue=2, seeds=None, pin_memory=False,
-                 timeout=10, wait_time=0.02):
+                 timeout=10, wait_time=0.002):
         self.timeout = timeout
         self.pin_memory = pin_memory
         self.transform = transform
@@ -194,7 +196,8 @@ class MultiThreadedAugmenter(object):
         self.pin_memory_queue = None
         self.abort_event = Event()
         self.pause_event = Event()
-        self.wait_time = wait_time
+        # timeout of the blocking queue calls; 0 would make them non-blocking and every loop busy-wait
+        self.wait_time = max(wait_time, 1e-4)
         self.was_initialized = False
 
     def __iter__(self):
