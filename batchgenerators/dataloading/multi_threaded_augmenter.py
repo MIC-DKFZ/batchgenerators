@@ -371,8 +371,12 @@ class MultiThreadedAugmenter(object):
         self._finish()
         self._start()
 
-    def __del__(self):
+    def __del__(self, _is_finalizing=sys.is_finalizing):
+        # At interpreter exit, multiprocessing's exit handler has already terminated the (daemonic) workers, and module
+        # globals that _finish and the logger need may be torn down already. Nothing is left to clean up, so don't try
+        # (it only printed an "Exception ignored in __del__" traceback). _is_finalizing is bound at definition time.
+        if _is_finalizing():
+            return
         logger.debug("MultiThreadedGenerator: destructor was called")
-        # Interpreter shutdown may have already torn down parts of
-        # multiprocessing; take the fast path with a short timeout.
+        # Not shutting down, but the caller may not have finished us: take the fast path with a short timeout.
         self._finish(timeout=2, force=True)
