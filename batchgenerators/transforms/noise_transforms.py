@@ -179,8 +179,7 @@ class BlankRectangleTransform(AbstractTransform):
             patch to be replaced)
         :param num_rectangles: Specifies the number of rectangles produced per selected image (depends on p_per_sample
         and p_per_channel). Canbe either int or tuple (for example (1, 5)) specifying a range form which the number
-        of rectangles is uniformly sampled (note that we use np.random.random_integers, so the upper value is never
-        selected (5 in this case). You can give 5.1 or so to make sure 5 gets selected as well)
+        of rectangles is uniformly sampled (both bounds included, so (1, 5) can give 1, 2, 3, 4 or 5)
         :param force_square: If True, only produces squares. In that case, all but the first entry of rectangle_size
         is discarded (also see doc for rectangle_size)
         :param p_per_sample:
@@ -206,7 +205,7 @@ class BlankRectangleTransform(AbstractTransform):
                         if np.random.uniform(0, 1) < self.p_per_channel:
                             # number of rectangles
                             n_rect = self.num_rectangles if isinstance(self.num_rectangles, int) else \
-                                np.random.random_integers(*self.num_rectangles)
+                                np.random.randint(self.num_rectangles[0], self.num_rectangles[1] + 1)
                             for rect_id in range(n_rect):
                                 if isinstance(self.rectangle_size, int):
                                     rectangle_size = [self.rectangle_size for d in img_shape]
@@ -216,14 +215,17 @@ class BlankRectangleTransform(AbstractTransform):
                                 elif isinstance(self.rectangle_size, (tuple, list)) and \
                                         all([isinstance(i, (tuple, list)) for i in self.rectangle_size]):
                                     if self.force_square:
-                                        rectangle_size = [np.random.random_integers(*self.rectangle_size[0])] * img_dim
+                                        lo, hi = self.rectangle_size[0]
+                                        rectangle_size = [np.random.randint(lo, hi + 1)] * img_dim
                                     else:
-                                        rectangle_size = [np.random.random_integers(*self.rectangle_size[d])
+                                        rectangle_size = [np.random.randint(self.rectangle_size[d][0],
+                                                                            self.rectangle_size[d][1] + 1)
                                                           for d in range(img_dim)]
                                 else:
                                     raise RuntimeError("unrecognized format for rectangle_size")
 
-                                lb = [np.random.random_integers(img_shape[i] - rectangle_size[i]) for i in
+                                # any origin from 0 to img_shape - rectangle_size, both included
+                                lb = [np.random.randint(0, img_shape[i] - rectangle_size[i] + 1) for i in
                                       range(img_dim)]
                                 ub = [i + j for i, j in zip(lb, rectangle_size)]
 
