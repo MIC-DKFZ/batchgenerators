@@ -51,6 +51,10 @@ def augment_gaussian_noise(data_sample: np.ndarray, noise_variance: Tuple[float,
 def augment_gaussian_blur(data_sample: np.ndarray, sigma_range: Tuple[float, float], per_channel: bool = True,
                           p_per_channel: float = 1, different_sigma_per_axis: bool = False,
                           p_isotropic: float = 0) -> np.ndarray:
+    if isinstance(sigma_range, (list, tuple, np.ndarray)):
+        # sigma is continuous. get_range_val keeps the type of the first bound, so an integer range such as the
+        # GaussianBlurTransform default (1, 5) would otherwise only ever produce the sigmas 1, 2, 3 and 4
+        sigma_range = tuple(float(i) for i in sigma_range)
     if not per_channel:
         # Godzilla Had a Stroke Trying to Read This and F***ing Died
         # https://i.kym-cdn.com/entries/icons/original/000/034/623/Untitled-3.png
