@@ -203,7 +203,7 @@ class RandomShiftTransform(AbstractTransform):
                                 lb_z = max(shift_here[2], 0)
                                 ub_z = max(0, min(workon.shape[4], workon.shape[4] + shift_here[2]))
                                 t_lb_z = max(-shift_here[2], 0)
-                                t_ub_z = max(0, min(workon.shape[2], workon.shape[4] - shift_here[2]))
+                                t_ub_z = max(0, min(workon.shape[4], workon.shape[4] - shift_here[2]))
                                 data_copy[t_lb_x:t_ub_x, t_lb_y:t_ub_y, t_lb_z:t_ub_z] = workon[b, c, lb_x:ub_x, lb_y:ub_y, lb_z:ub_z]
                             data_dict[k][b, c] = data_copy
         return data_dict
