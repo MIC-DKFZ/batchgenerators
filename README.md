@@ -125,6 +125,10 @@ This is not required on Linux.
 
 ## Release Notes
 (only highlights, not an exhaustive list)
+- Unreleased:
+  - `ColorChannelToLastAxisTransform` (and `transpose_channels`) now keeps the order of the spatial axes for 3D batches: 
+  `(b, c, x, y, z)` becomes `(b, x, y, z, c)`, as documented. Previously it returned `(b, z, x, y, c)`. This is a 
+  breaking change if you relied on the old order!
 - 0.23.2:
   - Misalignment data augmentation added
 - 0.23.1:
