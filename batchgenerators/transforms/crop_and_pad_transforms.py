@@ -184,8 +184,7 @@ class RandomShiftTransform(AbstractTransform):
                                 shift_here.append(int(np.round(np.random.normal(
                                     self.shift_mu[d] if isinstance(self.shift_mu, (list, tuple)) else self.shift_mu,
                                     self.shift_sigma[d] if isinstance(self.shift_sigma,
-                                                                      (list, tuple)) else self.shift_sigma,
-                                    size=1))))
+                                                                      (list, tuple)) else self.shift_sigma))))
                             data_copy = np.ones_like(workon[b, c]) * self.border_value
                             lb_x = max(shift_here[0], 0)
                             ub_x = max(0, min(workon.shape[2], workon.shape[2] + shift_here[0]))
