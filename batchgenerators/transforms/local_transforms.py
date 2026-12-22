@@ -136,7 +136,8 @@ class BrightnessGradientAdditiveTransform(LocalTransform):
         the mean intensity the same as it was before
         :param p_per_sample:
         :param p_per_channel:
-        :param clip_intensities:
+        :param clip_intensities: if True, each modified channel is clipped to the intensity range (min, max) it had
+        before the gradient was added
         :param data_key:
         """
         super().__init__(scale, loc)
@@ -168,7 +169,7 @@ class BrightnessGradientAdditiveTransform(LocalTransform):
                             strength = sample_scalar(self.max_strength, data[bi, ci], kernel) if callable(
                                 self.max_strength) else strength
                             kernel_scaled = np.copy(kernel) / mx * strength
-                            data[bi, ci] += kernel_scaled
+                            self._add_gradient(data, bi, ci, kernel_scaled)
                 else:
                     for ci in range(c):
                         if np.random.uniform() < self.p_per_channel:
@@ -178,8 +179,17 @@ class BrightnessGradientAdditiveTransform(LocalTransform):
                             mx = max(np.max(np.abs(kernel)), 1e-8)
                             strength = sample_scalar(self.max_strength, data[bi, ci], kernel)
                             kernel = kernel / mx * strength
-                            data[bi, ci] += kernel
+                            self._add_gradient(data, bi, ci, kernel)
         return data_dict
+
+    def _add_gradient(self, data: np.ndarray, bi: int, ci: int, gradient: np.ndarray) -> None:
+        if self.clip_intensities:
+            # keep the channel within the intensity range it had before the gradient was added
+            mn, mx = data[bi, ci].min(), data[bi, ci].max()
+            data[bi, ci] += gradient
+            np.clip(data[bi, ci], mn, mx, out=data[bi, ci])
+        else:
+            data[bi, ci] += gradient
 
 
 class LocalGammaTransform(LocalTransform):
