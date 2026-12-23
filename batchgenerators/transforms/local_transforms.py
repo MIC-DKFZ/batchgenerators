@@ -386,8 +386,14 @@ class LocalContrastTransform(LocalTransform):
 
         new_contrast = sample_scalar(self.new_contrast)
 
+        # the kernel is zero everywhere if its Gaussian lies too far outside of the image. There is nothing to modify
+        # then, and the mean within the kernel would be 0 / 0 = nan
+        kernel_sum = kernel.sum()
+        if kernel_sum == 0:
+            return img
+
         # we compute the mean within the kernel
-        mean = (img * kernel).sum() / kernel.sum()
+        mean = (img * kernel).sum() / kernel_sum
         img_modified = (img - mean) * new_contrast + mean
 
         return self.run_interpolation(img, img_modified, kernel)
