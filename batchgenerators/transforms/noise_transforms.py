@@ -22,7 +22,6 @@ from typing import Union, Tuple
 
 from scipy import ndimage
 from scipy.ndimage import median_filter
-from scipy.signal import convolve
 
 
 class RicianNoiseTransform(AbstractTransform):
@@ -327,10 +326,8 @@ class SharpeningTransform(AbstractTransform):
                         filter_here[1, 1, 1] += 1
                     for c in range(data.shape[1]):
                         if np.random.uniform() < self.p_per_channel:
-                            data[b, c] = convolve(data[b, c],
-                                                  filter_here,
-                                                  mode='same'
-                                                  )
+                            # repeat the edge voxels, zero padding would turn the image border into an edge
+                            data[b, c] = ndimage.convolve(data[b, c].astype(float), filter_here, mode='nearest')
                             data[b, c] = np.clip(data[b, c], mn, mx)
                 else:
                     for c in range(data.shape[1]):
@@ -344,10 +341,8 @@ class SharpeningTransform(AbstractTransform):
                             else:
                                 filter_here = self.filter_3d * strength_here
                                 filter_here[1, 1, 1] += 1
-                            data[b, c] = convolve(data[b, c],
-                                                  filter_here,
-                                                  mode='same'
-                                                  )
+                            # repeat the edge voxels, zero padding would turn the image border into an edge
+                            data[b, c] = ndimage.convolve(data[b, c].astype(float), filter_here, mode='nearest')
                             data[b, c] = np.clip(data[b, c], mn, mx)
         return data_dict
 
