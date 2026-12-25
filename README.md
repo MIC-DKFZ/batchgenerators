@@ -129,6 +129,8 @@ This is not required on Linux.
   - `ColorChannelToLastAxisTransform` (and `transpose_channels`) now keeps the order of the spatial axes for 3D batches: 
   `(b, c, x, y, z)` becomes `(b, x, y, z, c)`, as documented. Previously it returned `(b, z, x, y, c)`. This is a 
   breaking change if you relied on the old order!
+  - `SharpeningTransform` now repeats the edge voxels at the image border instead of padding with zeros, which created a 
+  false edge there. The outermost voxels of sharpened images change, the inside stays the same up to rounding.
 - 0.23.2:
   - Misalignment data augmentation added
 - 0.23.1:
