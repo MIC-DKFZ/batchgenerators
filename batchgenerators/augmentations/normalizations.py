@@ -16,7 +16,16 @@
 import numpy as np
 
 
+def _integer_to_float(data):
+    """
+    Normalized values are not integers, so integer data has to be converted before it is normalized. Floating point data
+    keeps its dtype.
+    """
+    return data.astype(np.float32) if data.dtype.kind in 'iub' else data
+
+
 def range_normalization(data, rnge=(0, 1), per_channel=True, eps=1e-8):
+    data = _integer_to_float(data)
     data_normalized = np.zeros(data.shape, dtype=data.dtype)
     for b in range(data.shape[0]):
         if per_channel:
@@ -40,6 +49,7 @@ def min_max_normalization(data, eps):
     return data_normalized
 
 def zero_mean_unit_variance_normalization(data, per_channel=True, epsilon=1e-8):
+    data = _integer_to_float(data)
     data_normalized = np.zeros(data.shape, dtype=data.dtype)
     for b in range(data.shape[0]):
         if per_channel:
@@ -55,26 +65,26 @@ def zero_mean_unit_variance_normalization(data, per_channel=True, epsilon=1e-8):
 
 
 def mean_std_normalization(data, mean, std, per_channel=True):
-    data_normalized = np.zeros(data.shape, dtype=data.dtype)
-    if isinstance(data, np.ndarray):
-        data_shape = tuple(list(data.shape))
-    elif isinstance(data, (list, tuple)):
+    if isinstance(data, (list, tuple)):
         assert len(data) > 0 and isinstance(data[0], np.ndarray)
-        data_shape = [len(data)] +  list(data[0].shape)
-    else:
+        data = np.stack(data)
+    elif not isinstance(data, np.ndarray):
         raise TypeError("Data has to be either a numpy array or a list")
+    data = _integer_to_float(data)
+    data_normalized = np.zeros(data.shape, dtype=data.dtype)
 
-    if per_channel and isinstance(mean, float) and isinstance(std, float):
-        mean = [mean] * data_shape[1]
-        std = [std] * data_shape[1]
-    elif per_channel and isinstance(mean, (tuple, list, np.ndarray)):
-        assert len(mean) == data_shape[1]
-    elif per_channel and isinstance(std, (tuple, list, np.ndarray)):
-        assert len(std) == data_shape[1]
+    if per_channel:
+        # a single number applies to all channels
+        if np.ndim(mean) == 0:
+            mean = [mean] * data.shape[1]
+        if np.ndim(std) == 0:
+            std = [std] * data.shape[1]
+        assert len(mean) == data.shape[1]
+        assert len(std) == data.shape[1]
 
-    for b in range(data_shape[0]):
+    for b in range(data.shape[0]):
         if per_channel:
-            for c in range(data_shape[1]):
+            for c in range(data.shape[1]):
                 data_normalized[b][c] = (data[b][c] - mean[c]) / std[c]
         else:
             data_normalized[b] = (data[b] - mean) / std
