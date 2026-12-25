@@ -689,6 +689,19 @@ def general_cc_var_num_channels(img, diff_order=0, mink_norm=1, sigma=1, mask_im
     return white_colors, output_img
 
 
+def _array_of_samples(samples):
+    """
+    One array for the whole batch if all samples have the same shape. Otherwise an object array with one entry per
+    sample, which numpy >= 1.24 does not create on its own anymore.
+    """
+    if len(set(np.shape(i) for i in samples)) <= 1:
+        return np.array(samples)
+    result = np.empty(len(samples), dtype=object)
+    for i, sample in enumerate(samples):
+        result[i] = sample
+    return result
+
+
 def convert_seg_to_bounding_box_coordinates(data_dict, dim, get_rois_from_seg_flag=False, class_specific_seg_flag=False):
 
         '''
@@ -708,12 +721,17 @@ def convert_seg_to_bounding_box_coordinates(data_dict, dim, get_rois_from_seg_fl
         - 'roi_labels': corresponding class labels for each box (b, n_boxes, class_label)
         - 'roi_masks': corresponding binary segmentation mask for each lesion (box). Only used in Mask RCNN. (b, n_boxes, y, x, (z))
         - 'seg': now label map (see class_specific_seg_flag)
+        If the samples do not all have the same number of boxes then 'bb_target', 'roi_masks' and 'class_target' are
+        object arrays with one entry per sample
         '''
 
         bb_target = []
         roi_masks = []
         roi_labels = []
         out_seg = np.copy(data_dict['seg'])
+        if get_rois_from_seg_flag:
+            # the target of a sample is replaced by a list below, an ndarray cannot hold that
+            data_dict['class_target'] = list(data_dict['class_target'])
         for b in range(data_dict['seg'].shape[0]):
 
             p_coords_list = []
@@ -763,9 +781,9 @@ def convert_seg_to_bounding_box_coordinates(data_dict, dim, get_rois_from_seg_fl
         if get_rois_from_seg_flag:
             data_dict.pop('class_target', None)
 
-        data_dict['bb_target'] = np.array(bb_target)
-        data_dict['roi_masks'] = np.array(roi_masks)
-        data_dict['class_target'] = np.array(roi_labels)
+        data_dict['bb_target'] = _array_of_samples(bb_target)
+        data_dict['roi_masks'] = _array_of_samples(roi_masks)
+        data_dict['class_target'] = _array_of_samples(roi_labels)
         data_dict['seg'] = out_seg
 
         return data_dict
