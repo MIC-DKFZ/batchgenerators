@@ -32,9 +32,11 @@ def augment_rot90(sample_data, sample_seg, num_rot=(1, 2, 3), axes=(0, 1, 2)):
     :param sample_data:
     :param sample_seg:
     :param num_rot: rotate by 90 degrees how often? must be tuple -> nom rot randomly chosen from that tuple
-    :param axes: around which axes will the rotation take place? two axes are chosen randomly from axes.
+    :param axes: around which axes will the rotation take place? two axes are chosen randomly from axes. Axes that
+    sample_data does not have are ignored, so the default also works for 2D data
     :return:
     """
+    axes = [i for i in axes if i < sample_data.ndim - 1]
     num_rot = np.random.choice(num_rot)
     axes = np.random.choice(axes, size=2, replace=False)
     axes.sort()
@@ -456,12 +458,12 @@ def augment_transpose_axes(data_sample, seg_sample, axes=(0, 1, 2)):
 
     :param data_sample: c,x,y(,z)
     :param seg_sample: c,x,y(,z)
-    :param axes: list/tuple
+    :param axes: list/tuple. Axes that data_sample does not have are ignored, so the default also works for 2D data
     :return:
     """
-    axes = list(np.array(axes) + 1)  # need list to allow shuffle; +1 to accomodate for color channel
+    # need list to allow shuffle; +1 to accomodate for color channel
+    axes = [i + 1 for i in axes if i < data_sample.ndim - 1]
 
-    assert np.max(axes) <= len(data_sample.shape), "axes must only contain valid axis ids"
     static_axes = list(range(len(data_sample.shape)))
     for i in axes: static_axes[i] = -1
     np.random.shuffle(axes)

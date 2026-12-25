@@ -26,7 +26,8 @@ class Rot90Transform(AbstractTransform):
     def __init__(self, num_rot=(1, 2, 3), axes=(0, 1, 2), data_key="data", label_key="seg", p_per_sample=0.3):
         """
         :param num_rot: rotate by 90 degrees how often? must be tuple -> nom rot randomly chosen from that tuple
-        :param axes: around which axes will the rotation take place? two axes are chosen randomly from axes.
+        :param axes: around which axes will the rotation take place? two axes are chosen randomly from axes. Axes that
+        the data does not have are ignored, so the default also works for 2D data
         :param data_key:
         :param label_key:
         :param p_per_sample:
@@ -469,7 +470,8 @@ class TransposeAxesTransform(AbstractTransform):
         Requires your patch size to have the same dimension in all axes specified in transpose_any_of_these. So if
         transpose_any_of_these=(0, 1, 2) the shape must be (128x128x128) and cannotbe, for example (128x128x96)
         (transpose_any_of_these=(0, 1) would be the correct one here)!
-        :param transpose_any_of_these: spatial dimensions to transpose, 0=x, 1=y, 2=z. Must be a tuple/list of len>=2
+        :param transpose_any_of_these: spatial dimensions to transpose, 0=x, 1=y, 2=z. Must be a tuple/list of len>=2.
+        Dimensions that the data does not have are ignored, so the default also works for 2D data
         :param data_key:
         :param label_key:
         '''

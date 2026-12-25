@@ -21,6 +21,7 @@ import numpy as np
 
 from batchgenerators.augmentations import spatial_transformations
 from batchgenerators.augmentations.spatial_transformations import augment_rot90, augment_resize, augment_transpose_axes
+from batchgenerators.transforms.spatial_transforms import Rot90Transform, TransposeAxesTransform
 
 
 class AugmentTransposeAxes(unittest.TestCase):
@@ -139,6 +140,31 @@ class AugmentRot90(unittest.TestCase):
             if normal_rotated:
                 tmp += 1
         self.assertAlmostEqual(tmp, n_iter / 2., delta=20)
+
+
+class DefaultAxes2D(unittest.TestCase):
+    """The default axes=(0, 1, 2) include z, which 2D data does not have."""
+
+    def setUp(self):
+        self.addCleanup(np.random.set_state, np.random.get_state())
+        np.random.seed(0)
+
+    def _outcomes(self, transform):
+        original = np.arange(9, dtype=np.float32).reshape((1, 1, 3, 3))
+        outcomes = set()
+        for _ in range(200):
+            result = transform(data=original.copy(), seg=original.copy())
+            np.testing.assert_array_equal(result['data'], result['seg'])
+            outcomes.add(result['data'].tobytes())
+        return original[0, 0], outcomes
+
+    def test_rot90(self):
+        image, outcomes = self._outcomes(Rot90Transform(p_per_sample=1))
+        self.assertEqual(outcomes, {np.rot90(image, k).tobytes() for k in (1, 2, 3)})
+
+    def test_transpose_axes(self):
+        image, outcomes = self._outcomes(TransposeAxesTransform())
+        self.assertEqual(outcomes, {image.tobytes(), image.T.tobytes()})
 
 
 class AugmentSpatialScale(unittest.TestCase):
