@@ -22,8 +22,7 @@ from batchgenerators.augmentations.utils import create_zero_centered_coordinate_
     rotate_coords_2d, rotate_coords_3d, scale_coords, resize_segmentation, resize_multichannel_image, \
     elastic_deform_coordinates_2, \
     get_organ_gradient_field, ignore_anatomy, sample_factor_around_one
-from batchgenerators.augmentations.crop_and_pad_augmentations import random_crop as random_crop_aug
-from batchgenerators.augmentations.crop_and_pad_augmentations import center_crop as center_crop_aug
+from batchgenerators.augmentations.crop_and_pad_augmentations import crop
 
 
 def augment_rot90(sample_data, sample_seg, num_rot=(1, 2, 3), axes=(0, 1, 2)):
@@ -192,6 +191,34 @@ def augment_channel_translation(data, const_channel=0, max_shifts=None):
     return data_return
 
 
+def _border_mode_to_np_pad(border_mode, border_cval, dtype):
+    """
+    Translates a border mode of scipy.ndimage.map_coordinates into mode and kwargs for np.pad. border_cval is converted
+    to dtype the way interpolate_img does it.
+    """
+    if border_mode in ('constant', 'grid-constant'):
+        return 'constant', {'constant_values': np.array(border_cval, dtype=float).astype(dtype)}
+    return {'nearest': 'edge', 'reflect': 'symmetric', 'grid-mirror': 'symmetric', 'mirror': 'reflect',
+            'wrap': 'wrap', 'grid-wrap': 'wrap'}[border_mode], {}
+
+
+def _crop_and_pad(data, seg, patch_size, patch_center_dist_from_border, random_crop, border_mode_data, border_cval_data,
+                  border_mode_seg, border_cval_seg):
+    """
+    Crops samples that are not transformed. What lies outside the image is filled as it is for the transformed samples.
+    """
+    if random_crop:
+        margins = [dist - size // 2 for dist, size in zip(patch_center_dist_from_border, patch_size)]
+    else:
+        margins = 0
+    pad_mode, pad_kwargs = _border_mode_to_np_pad(border_mode_data, border_cval_data, data.dtype)
+    pad_mode_seg, pad_kwargs_seg = 'constant', {}
+    if seg is not None:
+        pad_mode_seg, pad_kwargs_seg = _border_mode_to_np_pad(border_mode_seg, border_cval_seg, seg.dtype)
+    return crop(data, seg, patch_size, margins, 'random' if random_crop else 'center', pad_mode=pad_mode,
+                pad_kwargs=pad_kwargs, pad_mode_seg=pad_mode_seg, pad_kwargs_seg=pad_kwargs_seg)
+
+
 def augment_spatial(data, seg, patch_size, patch_center_dist_from_border=30,
                     do_elastic_deform=True, alpha=(0., 1000.), sigma=(10., 13.),
                     do_rotation=True, angle_x=(0, 2 * np.pi), angle_y=(0, 2 * np.pi), angle_z=(0, 2 * np.pi),
@@ -282,11 +309,8 @@ def augment_spatial(data, seg, patch_size, patch_center_dist_from_border=30,
                 s = None
             else:
                 s = seg[sample_id:sample_id + 1]
-            if random_crop:
-                margin = [patch_center_dist_from_border[d] - patch_size[d] // 2 for d in range(dim)]
-                d, s = random_crop_aug(data[sample_id:sample_id + 1], s, patch_size, margin)
-            else:
-                d, s = center_crop_aug(data[sample_id:sample_id + 1], patch_size, s)
+            d, s = _crop_and_pad(data[sample_id:sample_id + 1], s, patch_size, patch_center_dist_from_border, random_crop,
+                                 border_mode_data, border_cval_data, border_mode_seg, border_cval_seg)
             data_result[sample_id] = d[0]
             if seg is not None:
                 seg_result[sample_id] = s[0]
@@ -442,11 +466,8 @@ def augment_spatial_2(data, seg, patch_size, patch_center_dist_from_border=30,
                 s = None
             else:
                 s = seg[sample_id:sample_id + 1]
-            if random_crop:
-                margin = [patch_center_dist_from_border[d] - patch_size[d] // 2 for d in range(dim)]
-                d, s = random_crop_aug(data[sample_id:sample_id + 1], s, patch_size, margin)
-            else:
-                d, s = center_crop_aug(data[sample_id:sample_id + 1], patch_size, s)
+            d, s = _crop_and_pad(data[sample_id:sample_id + 1], s, patch_size, patch_center_dist_from_border, random_crop,
+                                 border_mode_data, border_cval_data, border_mode_seg, border_cval_seg)
             data_result[sample_id] = d[0]
             if seg is not None:
                 seg_result[sample_id] = s[0]

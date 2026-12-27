@@ -21,7 +21,8 @@ import numpy as np
 
 from batchgenerators.augmentations import spatial_transformations
 from batchgenerators.augmentations.spatial_transformations import augment_rot90, augment_resize, augment_transpose_axes
-from batchgenerators.transforms.spatial_transforms import Rot90Transform, TransposeAxesTransform
+from batchgenerators.transforms.spatial_transforms import Rot90Transform, SpatialTransform, \
+    SpatialTransform_2, TransposeAxesTransform
 
 
 class AugmentTransposeAxes(unittest.TestCase):
@@ -223,6 +224,45 @@ class AugmentSpatialScale(unittest.TestCase):
                 self.assertEqual(actual_state[0], expected_state[0])
                 np.testing.assert_array_equal(actual_state[1], expected_state[1])
                 self.assertEqual(actual_state[2:], expected_state[2:])
+
+
+class SpatialTransformBorder(unittest.TestCase):
+    """Samples that are only cropped are padded the way border_mode and border_cval say, like the transformed ones."""
+
+    def setUp(self):
+        self.addCleanup(np.random.set_state, np.random.get_state())
+        np.random.seed(0)
+
+    def _crop(self, transform, data, seg, patch_size, **kwargs):
+        result = transform(patch_size, p_el_per_sample=0, p_scale_per_sample=0, p_rot_per_sample=0,
+                           **kwargs)(data=data, seg=seg)
+        return result['data'], result['seg']
+
+    def test_center_crop(self):
+        for transform, dim in product((SpatialTransform, SpatialTransform_2), (2, 3)):
+            data = np.random.uniform(1, 2, (2, 1) + (6,) * dim).astype(np.float32)
+            seg = np.ones((2, 1) + (6,) * dim, dtype=np.int16)
+            pad = ((0, 0), (0, 0)) + ((2, 2),) * dim
+            for border_mode, np_mode in (('nearest', 'edge'), ('reflect', 'symmetric'), ('mirror', 'reflect')):
+                with self.subTest(transform=transform.__name__, dim=dim, border_mode=border_mode):
+                    d, s = self._crop(transform, data, seg, (10,) * dim, random_crop=False,
+                                      border_mode_data=border_mode, border_cval_seg=-1)
+                    np.testing.assert_array_equal(d, np.pad(data, pad, np_mode))
+                    np.testing.assert_array_equal(s, np.pad(seg, pad, constant_values=-1))
+            with self.subTest(transform=transform.__name__, dim=dim, border_mode='constant'):
+                d, s = self._crop(transform, data, seg, (10,) * dim, random_crop=False,
+                                  border_mode_data='constant', border_cval_data=-1024, border_mode_seg='nearest')
+                np.testing.assert_array_equal(d, np.pad(data, pad, constant_values=-1024))
+                np.testing.assert_array_equal(s, np.pad(seg, pad, 'edge'))
+
+    def test_random_crop_over_the_border(self):
+        for transform in (SpatialTransform, SpatialTransform_2):
+            with self.subTest(transform=transform.__name__):
+                data = np.full((20, 1, 12, 12), 5, dtype=np.float32)
+                seg = np.ones((20, 1, 12, 12), dtype=np.float32)
+                d, s = self._crop(transform, data, seg, (10, 10), patch_center_dist_from_border=0, border_cval_seg=-1)
+                self.assertTrue(np.all(d == 5))
+                self.assertEqual(set(np.unique(s)), {-1, 1})
 
 
 if __name__ == '__main__':
