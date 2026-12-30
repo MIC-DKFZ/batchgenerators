@@ -55,6 +55,17 @@ class TestSharpeningTransform(unittest.TestCase):
         self.assertEqual(out.dtype, np.float16)
         np.testing.assert_allclose(out[0, 0], self._reference(data[0, 0], 0.5), atol=1e-3)
 
+    def test_strength_can_be_an_integer(self):
+        for shape in ((2, 2, 9, 10), (2, 2, 7, 8, 9)):
+            data = np.random.uniform(size=shape)
+            for same_for_each_channel in (True, False):
+                with self.subTest(shape=shape, same_for_each_channel=same_for_each_channel):
+                    results = [SharpeningTransform(strength, same_for_each_channel)(data=data.copy())['data']
+                               for strength in (1, 1., np.float32(1))]
+                    self.assertFalse(np.allclose(results[0], data))
+                    np.testing.assert_array_equal(results[0], results[1])
+                    np.testing.assert_array_equal(results[2], results[1])
+
 
 if __name__ == '__main__':
     unittest.main()
