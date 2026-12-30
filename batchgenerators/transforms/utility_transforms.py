@@ -493,7 +493,8 @@ class OneOfTransformPerSample(AbstractTransform):
         if p is not None:
             assert len(p) == len(list_of_transforms), 'if sampling probabilities are provided there must be one ' \
                                                       'probability per transform (length of tuples/lists must match)'
-            assert sum(p) == 1, 'probabilities must sum to 1'
+            # allow for rounding errors in the sum, like np.random.choice does
+            assert abs(sum(p) - 1) < 1e-8, 'probabilities must sum to 1'
 
     def __call__(self, **data_dict):
         # for each sample in the batch, construct a new dict using the relevant keys. All entries of relevent_keys are
