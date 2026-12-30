@@ -316,7 +316,7 @@ class SharpeningTransform(AbstractTransform):
             if np.random.uniform() < self.p_per_sample:
                 if self.same_for_each_channel:
                     mn, mx = data[b].min(), data[b].max()
-                    strength_here = self.strength if isinstance(self.strength, float) else np.random.uniform(
+                    strength_here = self.strength if np.isscalar(self.strength) else np.random.uniform(
                         *self.strength)
                     if len(data.shape) == 4:
                         filter_here = self.filter_2d * strength_here
@@ -333,7 +333,7 @@ class SharpeningTransform(AbstractTransform):
                     for c in range(data.shape[1]):
                         if np.random.uniform() < self.p_per_channel:
                             mn, mx = data[b, c].min(), data[b, c].max()
-                            strength_here = self.strength if isinstance(self.strength, float) else np.random.uniform(
+                            strength_here = self.strength if np.isscalar(self.strength) else np.random.uniform(
                                 *self.strength)
                             if len(data.shape) == 4:
                                 filter_here = self.filter_2d * strength_here
