@@ -350,9 +350,6 @@ class CopyTransform(AbstractTransform):
 
         return new_dict
 
-    def __repr__(self):
-        return str(type(self).__name__) + " ( " + repr(self.transforms) + " )"
-
 
 class ReshapeTransform(AbstractTransform):
 
